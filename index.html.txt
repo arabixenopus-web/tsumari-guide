@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>謎解き進捗管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { touch-action: none; overflow: hidden; background: #111; color: white; }
+        .panel { transition: opacity 0.5s ease; }
+        .hidden-panel { opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="app" class="h-screen w-screen flex flex-col items-center justify-center">
+        <div id="page-info" class="mb-8 text-2xl font-bold">PAGE: 1 / 4</div>
+        <div id="grid" class="grid grid-cols-5 gap-4 p-4 w-full max-w-4xl">
+            </div>
+        <div class="mt-10 flex space-x-2" id="indicators"></div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const totalPages = 4;
+        const panelsPerPage = 10;
+        // 状態管理: states[ページ][パネル番号] = true(消失)
+        const states = Array.from({ length: totalPages }, () => Array(panelsPerPage).fill(false));
+
+        function render() {
+            const grid = document.getElementById('grid');
+            const pageInfo = document.getElementById('page-info');
+            grid.innerHTML = '';
+            pageInfo.innerText = `PAGE: ${currentPage + 1} / ${totalPages}`;
+
+            states[currentPage].forEach((isGone, i) => {
+                const div = document.createElement('div');
+                div.className = `h-32 rounded-lg border-2 border-gray-600 cursor-pointer flex items-center justify-center ${isGone ? 'bg-transparent border-dashed' : 'bg-black shadow-xl'}`;
+                div.innerHTML = isGone ? "" : `<span class="text-gray-700">${i+1}</span>`;
+                
+                // ダブルタップ判定
+                let lastTap = 0;
+                div.addEventListener('touchend', (e) => {
+                    const now = Date.now();
+                    if (now - lastTap < 300) {
+                        states[currentPage][i] = true;
+                        render();
+                    }
+                    lastTap = now;
+                });
+                grid.appendChild(div);
+            });
+        }
+
+        // 左右スワイプ判定
+        let startX = 0;
+        window.addEventListener('touchstart', e => startX = e.touches[0].pageX);
+        window.addEventListener('touchend', e => {
+            const diff = startX - e.changedTouches[0].pageX;
+            if (Math.abs(diff) > 100) {
+                if (diff > 0 && currentPage < totalPages - 1) currentPage++;
+                else if (diff < 0 && currentPage > 0) currentPage--;
+                render();
+            }
+        });
+
+        render();
+    </script>
+</body>
+</html>
